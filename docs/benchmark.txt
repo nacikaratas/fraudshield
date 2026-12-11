@@ -1,0 +1,3 @@
+4950 transactions through Redis + LightGBM + rules + PostgreSQL
+decision (features+model+rules)    p50   1.51 ms   p95   2.26 ms   p99   2.89 ms   max   6.96 ms   (budget 50 ms)
+end-to-end (+ PostgreSQL write)    p50   6.45 ms   p95  11.10 ms   p99  14.56 ms   max  77.47 ms   (budget 50 ms)

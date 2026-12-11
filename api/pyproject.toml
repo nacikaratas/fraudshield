@@ -15,7 +15,7 @@ ignore = ["E501"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
-plugins = ["pydantic.mypy", "numpy.typing.mypy_plugin"]
+plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
 module = ["testcontainers.*", "lightgbm.*", "sklearn.*", "redis.*"]

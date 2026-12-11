@@ -100,13 +100,13 @@ def auc_metrics(y: FloatArray, scores: FloatArray) -> tuple[float, float]:
 
 def save(model: LightGBMModel, card: dict[str, Any], directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / MODEL_FILE).write_text(model.model_string(), encoding="utf-8")
+    (directory / MODEL_FILE).write_bytes(model.model_string().encode("utf-8"))  # bytes: no CRLF translation on Windows
     full = {
         **card,
         "version": model.version,
         "thresholds": {"review": model.thresholds.review, "decline": model.thresholds.decline},
     }
-    (directory / CARD_FILE).write_text(json.dumps(full, indent=2, sort_keys=True), encoding="utf-8")
+    (directory / CARD_FILE).write_bytes(json.dumps(full, indent=2, sort_keys=True).encode("utf-8"))
 
 
 def load(directory: Path) -> LightGBMModel:

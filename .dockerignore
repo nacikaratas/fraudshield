@@ -1,0 +1,10 @@
+**/node_modules
+**/.venv
+**/.next
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+api/models
+docs
+.git

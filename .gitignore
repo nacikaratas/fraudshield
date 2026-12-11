@@ -8,3 +8,4 @@ __pycache__/
 .next/
 *.tsbuildinfo
 api/models/
+.coverage

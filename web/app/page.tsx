@@ -26,8 +26,8 @@ function StatCards({ s }: { s: Stats | null }) {
       </div>
       <div className="stat">
         <div className="l">Redis stream</div>
-        <div className="v">{s.stream.queued}<span className="muted" style={{ fontSize: 14 }}> queued</span></div>
-        <div className="l">{s.stream.pending} pending · {s.stream.dead_letters} dead-lettered · queue open {s.cases.open}</div>
+        <div className="v">{s.stream.queued}<span className="muted" style={{ fontSize: 14 }}> events</span></div>
+        <div className="l">{s.stream.pending} pending · {s.stream.dead_letters} dead-lettered · {s.cases.open} open cases</div>
         <div className="l">review precision {s.review_precision == null ? '–' : pct(s.review_precision, 0)}</div>
       </div>
     </div>
@@ -190,7 +190,7 @@ function PolicyTable({ card }: { card: ModelCard }) {
 function Model() {
   const [card, setCard] = useState<ModelCard | null>(null);
   useEffect(() => { api.model().then(setCard).catch(() => setCard(null)); }, []);
-  const imp = useMemo(() => Object.entries(card?.feature_importance_gain ?? {}).slice(0, 10), [card]);
+  const imp = useMemo(() => Object.entries(card?.feature_importance_gain ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 10), [card]);
   if (!card?.test_metrics) return <div className="card empty">Model card not available.</div>;
   const h = card.test_metrics.policies.hybrid;
   return (

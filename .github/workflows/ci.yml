@@ -24,7 +24,7 @@ jobs:
         run: mypy fraudshield tests
       - name: Unit tests
         run: pytest -q -m "not integration"
-      - name: Integration tests (Testcontainers: real PostgreSQL 16 + Redis 7)
+      - name: Integration tests (Testcontainers with real PostgreSQL 16 and Redis 7)
         run: pytest -q -m integration --cov=fraudshield --cov-report=term-missing
 
   images:

@@ -11,6 +11,7 @@ from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 
 from fraudshield import training_job
+from fraudshield.composition import Container
 from fraudshield.infrastructure import lightgbm_model
 from fraudshield.infrastructure.lightgbm_model import LightGBMModel
 from fraudshield.infrastructure.migrate import migrate
@@ -64,3 +65,28 @@ def repo(dsn: str) -> Iterator[PgDecisionRepository]:
     r = PgDecisionRepository(dsn)
     yield r
     r.close()
+
+
+@pytest.fixture
+def container(
+    dsn: str, redis_url: str, redis_client: redis.Redis, repo: PgDecisionRepository, small_model: LightGBMModel
+) -> Iterator[Container]:
+    from fraudshield.application.cases import CaseService
+    from fraudshield.application.scoring import ScoringService
+    from fraudshield.composition import Container
+    from fraudshield.config import Settings
+    from fraudshield.infrastructure.redis_features import RedisFeatureStore
+    from fraudshield.infrastructure.streams import StreamPublisher
+    from fraudshield.infrastructure.summarizer import TemplateSummarizer
+
+    settings = Settings(database_url=dsn, redis_url=redis_url, claim_idle_ms=0, max_deliveries=3)
+    yield Container(
+        settings=settings,
+        redis=redis_client,
+        repo=repo,
+        model=small_model,
+        model_card={"version": small_model.version},
+        scoring=ScoringService(RedisFeatureStore(redis_client), small_model, repo, small_model.thresholds),
+        cases=CaseService(repo, TemplateSummarizer()),
+        publisher=StreamPublisher(redis_client, settings.stream_name),
+    )

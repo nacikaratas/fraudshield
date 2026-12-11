@@ -1,0 +1,27 @@
+[project]
+name = "fraudshield"
+version = "1.0.0"
+description = "Real-time fraud scoring: Redis Streams + feature store + rules/LightGBM hybrid, decisions in under 50 ms"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+plugins = ["pydantic.mypy", "numpy.typing.mypy_plugin"]
+
+[[tool.mypy.overrides]]
+module = ["testcontainers.*", "lightgbm.*", "sklearn.*", "redis.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["integration: needs Docker (PostgreSQL + Redis via Testcontainers)"]

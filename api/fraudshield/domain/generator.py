@@ -38,7 +38,15 @@ HOME_CITIES = CITIES[:6]
 FOREIGN_CITIES = CITIES[6:]
 
 # (mcc, label, typical amount multiplier)
-LEGIT_MCCS: tuple[tuple[int, float], ...] = ((5411, 1.0), (5812, 0.8), (5541, 1.4), (4111, 0.15), (5651, 1.6), (5732, 3.0), (5311, 1.5))
+LEGIT_MCCS: tuple[tuple[int, float], ...] = (
+    (5411, 1.0),
+    (5812, 0.8),
+    (5541, 1.4),
+    (4111, 0.15),
+    (5651, 1.6),
+    (5732, 3.0),
+    (5311, 1.5),
+)
 RISKY_MCCS: tuple[int, ...] = (5732, 5944, 6051, 7995, 4829, 5816)
 
 # Only transactions of these scenarios are fraud.
@@ -144,18 +152,58 @@ def _legit_events(rng: random.Random, card: _Card, days: int, per_card: float) -
         out.append(_Raw(ts, card, merchant_id, mcc, amount, Channel.ONLINE if online else Channel.POS, city))
         roll = rng.random()
         if roll < 0.04:  # cash withdrawal at an ATM, perfectly normal
-            out.append(_Raw(ts + timedelta(minutes=30), card, f"atm{rng.randrange(40):03d}", 6011, round(rng.uniform(200, 1500), 2), Channel.ATM, city))
+            out.append(
+                _Raw(
+                    ts + timedelta(minutes=30),
+                    card,
+                    f"atm{rng.randrange(40):03d}",
+                    6011,
+                    round(rng.uniform(200, 1500), 2),
+                    Channel.ATM,
+                    city,
+                )
+            )
         elif roll < 0.07 and online:  # tiny subscription / in-app purchases, sometimes several in a row
             for k in range(rng.randint(1, 4)):
-                out.append(_Raw(ts + timedelta(minutes=3 * (k + 1)), card, f"mx{rng.randrange(900):04d}", 5816, round(rng.uniform(1.0, 9.9), 2), Channel.ONLINE, city))
+                out.append(
+                    _Raw(
+                        ts + timedelta(minutes=3 * (k + 1)),
+                        card,
+                        f"mx{rng.randrange(900):04d}",
+                        5816,
+                        round(rng.uniform(1.0, 9.9), 2),
+                        Channel.ONLINE,
+                        city,
+                    )
+                )
         elif roll < 0.09 and online:  # legitimate foreign online shop, higher ticket, possibly late at night
             foreign_city = rng.choice(FOREIGN_CITIES)
             late = ts.replace(hour=rng.choice([0, 1, 2, 22, 23]))
-            out.append(_Raw(late, card, f"mx{rng.randrange(900):04d}", rng.choice([5732, 5651, 5816]), round(card.avg_amount * rng.uniform(2.0, 9.0), 2), Channel.ONLINE, foreign_city))
+            out.append(
+                _Raw(
+                    late,
+                    card,
+                    f"mx{rng.randrange(900):04d}",
+                    rng.choice([5732, 5651, 5816]),
+                    round(card.avg_amount * rng.uniform(2.0, 9.0), 2),
+                    Channel.ONLINE,
+                    foreign_city,
+                )
+            )
         if not online and rng.random() < 0.05:  # mall burst: many POS payments in ~90 minutes
             for k in range(rng.randint(3, 7)):
                 mid, mmcc = rng.choice(card.merchants)
-                out.append(_Raw(ts + timedelta(minutes=12 * (k + 1)), card, mid, mmcc, _legit_amount(rng, card, mmcc), Channel.POS, city))
+                out.append(
+                    _Raw(
+                        ts + timedelta(minutes=12 * (k + 1)),
+                        card,
+                        mid,
+                        mmcc,
+                        _legit_amount(rng, card, mmcc),
+                        Channel.POS,
+                        city,
+                    )
+                )
     return out
 
 
@@ -171,52 +219,120 @@ def _fraud_episode(rng: random.Random, card: _Card, day: int) -> list[_Raw]:
     anchor_mid, anchor_mcc = rng.choice(card.merchants)
     if rng.random() < 0.6:
         gap_minutes = math.exp(rng.uniform(math.log(8), math.log(20 * 60)))  # 8 minutes .. 20 hours, log-uniform
-        out.append(_Raw(base - timedelta(minutes=gap_minutes), card, anchor_mid, anchor_mcc, _legit_amount(rng, card, anchor_mcc), Channel.POS, card.home))
+        out.append(
+            _Raw(
+                base - timedelta(minutes=gap_minutes),
+                card,
+                anchor_mid,
+                anchor_mcc,
+                _legit_amount(rng, card, anchor_mcc),
+                Channel.POS,
+                card.home,
+            )
+        )
 
-    def fraud(ts: datetime, mid: str, mcc: int, amount: float, ch: Channel, city: tuple[str, float, float, str]) -> None:
+    def fraud(
+        ts: datetime, mid: str, mcc: int, amount: float, ch: Channel, city: tuple[str, float, float, str]
+    ) -> None:
         out.append(_Raw(ts, card, mid, mcc, round(amount, 2), ch, city, True, kind))
 
     if kind == SCENARIO_CARD_TESTING:
         city = foreign if rng.random() < 0.5 else card.home
         for k in range(rng.randint(6, 12)):
-            fraud(base + timedelta(seconds=40 * k + rng.randint(0, 20)), f"mx{rng.randrange(900):04d}", rng.choice([5816, 5732]), rng.uniform(1.0, 9.5), Channel.ONLINE, city)
-        fraud(base + timedelta(minutes=9), f"mx{rng.randrange(900):04d}", rng.choice(RISKY_MCCS), rng.uniform(400, 3500), Channel.ONLINE, city)
+            fraud(
+                base + timedelta(seconds=40 * k + rng.randint(0, 20)),
+                f"mx{rng.randrange(900):04d}",
+                rng.choice([5816, 5732]),
+                rng.uniform(1.0, 9.5),
+                Channel.ONLINE,
+                city,
+            )
+        fraud(
+            base + timedelta(minutes=9),
+            f"mx{rng.randrange(900):04d}",
+            rng.choice(RISKY_MCCS),
+            rng.uniform(400, 3500),
+            Channel.ONLINE,
+            city,
+        )
     elif kind == SCENARIO_GEO_JUMP:
         city = rng.choice(FOREIGN_CITIES + tuple(c for c in HOME_CITIES if c[0] != card.home[0]))
         for k in range(rng.randint(1, 3)):
-            fraud(base + timedelta(minutes=20 * k), f"mx{rng.randrange(900):04d}", rng.choice([5651, 5944, 5732]), card.avg_amount * rng.uniform(2.0, 7.0), Channel.POS, city)
+            fraud(
+                base + timedelta(minutes=20 * k),
+                f"mx{rng.randrange(900):04d}",
+                rng.choice([5651, 5944, 5732]),
+                card.avg_amount * rng.uniform(2.0, 7.0),
+                Channel.POS,
+                city,
+            )
     elif kind == SCENARIO_TAKEOVER:
-        night = base.replace(hour=rng.choice([0, 1, 2, 3, 22]), minute=rng.randint(0, 59)) if rng.random() < 0.7 else base
+        night = (
+            base.replace(hour=rng.choice([0, 1, 2, 3, 22]), minute=rng.randint(0, 59)) if rng.random() < 0.7 else base
+        )
         if out:
             night = max(night, out[0].ts + timedelta(minutes=10))
         city = foreign if rng.random() < 0.4 else card.home
         for k in range(rng.randint(1, 3)):
-            fraud(night + timedelta(minutes=4 * k), f"mx{rng.randrange(900):04d}", rng.choice(RISKY_MCCS), card.avg_amount * rng.uniform(4.0, 22.0), Channel.ONLINE, city)
+            fraud(
+                night + timedelta(minutes=4 * k),
+                f"mx{rng.randrange(900):04d}",
+                rng.choice(RISKY_MCCS),
+                card.avg_amount * rng.uniform(4.0, 22.0),
+                Channel.ONLINE,
+                city,
+            )
     elif kind == SCENARIO_STEALTH:
-        fraud(base, f"mx{rng.randrange(900):04d}", rng.choice([5732, 5816, 5651]), card.avg_amount * rng.uniform(1.6, 4.0), Channel.ONLINE, card.home)
+        fraud(
+            base,
+            f"mx{rng.randrange(900):04d}",
+            rng.choice([5732, 5816, 5651]),
+            card.avg_amount * rng.uniform(1.6, 4.0),
+            Channel.ONLINE,
+            card.home,
+        )
     else:  # cash-out: a burst of ATM/POS withdrawals in the home city
         for k in range(rng.randint(5, 12)):
             ch = Channel.ATM if k % 2 == 0 else Channel.POS
-            fraud(base + timedelta(minutes=5 * k), f"atm{rng.randrange(40):03d}" if ch is Channel.ATM else f"mx{rng.randrange(900):04d}", 6011 if ch is Channel.ATM else 5944, rng.uniform(300, 1500), ch, card.home)
+            fraud(
+                base + timedelta(minutes=5 * k),
+                f"atm{rng.randrange(40):03d}" if ch is Channel.ATM else f"mx{rng.randrange(900):04d}",
+                6011 if ch is Channel.ATM else 5944,
+                rng.uniform(300, 1500),
+                ch,
+                card.home,
+            )
     return out
 
 
-def generate(*, seed: int = 7, cards: int = 3000, days: int = 30, per_card: float = 20.0, fraud_card_rate: float = 0.11) -> list[LabeledTxn]:
+def generate(
+    *,
+    seed: int = 7,
+    cards: int = 3000,
+    days: int = 30,
+    per_card: float = 20.0,
+    fraud_card_rate: float = 0.11,
+    id_prefix: str = "",
+    start: datetime = START,
+) -> list[LabeledTxn]:
     """Return labelled transactions sorted by event time, with ids assigned in time order."""
     rng = random.Random(seed)
     population = _make_cards(rng, cards)
+    shift = start - START
     raws: list[_Raw] = []
     for card in population:
         raws.extend(_legit_events(rng, card, days, per_card))
         if rng.random() < fraud_card_rate:
             raws.extend(_fraud_episode(rng, card, rng.randint(1, days - 1)))
+    for r in raws:
+        r.ts += shift
     raws.sort(key=lambda r: (r.ts, r.card.card_id))
     result = []
     for i, r in enumerate(raws):
         lat, lon = _jitter(rng, r.city[1], r.city[2])
         txn = Transaction(
-            txn_id=f"t{i:07d}",
-            card_id=r.card.card_id,
+            txn_id=f"{id_prefix}t{i:07d}",
+            card_id=f"{id_prefix}{r.card.card_id}",
             merchant_id=r.merchant_id,
             mcc=r.mcc,
             amount=r.amount,

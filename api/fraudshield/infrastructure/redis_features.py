@@ -65,7 +65,7 @@ def _parse_member(member: str) -> PastTxn:
 
 
 class RedisFeatureStore:
-    def __init__(self, client: redis.Redis[str]) -> None:
+    def __init__(self, client: redis.Redis) -> None:
         self._r = client
         self._script = client.register_script(_LUA)
 
@@ -78,7 +78,17 @@ class RedisFeatureStore:
         cid = txn.card_id
         raw: list[Any] = self._script(
             keys=[f"fs:{cid}:ev", f"fs:{cid}:st", f"fs:{cid}:mer", f"fs:seen:{txn.txn_id}"],
-            args=[txn.ts_ms, _member(txn), repr(txn.amount), txn.merchant_id, repr(txn.lat), repr(txn.lon), DAY_MS, SEEN_TTL_SECONDS, CARD_TTL_SECONDS],
+            args=[
+                txn.ts_ms,
+                _member(txn),
+                repr(txn.amount),
+                txn.merchant_id,
+                repr(txn.lat),
+                repr(txn.lon),
+                DAY_MS,
+                SEEN_TTL_SECONDS,
+                CARD_TTL_SECONDS,
+            ],
         )
         members, h, merchant_seen, dup = raw
         recent = sorted((_parse_member(m) for m in members), key=lambda p: (p.ts_ms, p.amount))

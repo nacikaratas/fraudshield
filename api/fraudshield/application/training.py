@@ -54,7 +54,9 @@ def time_split(ds: Dataset) -> tuple[Dataset, Dataset, Dataset]:
     return ds.slice(0, a), ds.slice(a, b), ds.slice(b, n)
 
 
-def policy_report(ds: Dataset, scores: FloatArray, thresholds: Thresholds, *, use_rules: bool, use_model: bool) -> dict[str, Any]:
+def policy_report(
+    ds: Dataset, scores: FloatArray, thresholds: Thresholds, *, use_rules: bool, use_model: bool
+) -> dict[str, Any]:
     """Run the real decision policy over a dataset and summarise it.
 
     ``use_rules`` / ``use_model`` switch a component off so the README can show what each one contributes.

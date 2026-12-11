@@ -78,12 +78,29 @@ def _night_foreign(txn: Transaction, f: FeatureVector) -> bool:
 
 
 DEFAULT_RULES: tuple[Rule, ...] = (
-    Rule("R01_VELOCITY_EXTREME", f"{VELOCITY_DECLINE_COUNT}+ transactions on the card within one hour", Severity.HARD, _velocity_decline),
-    Rule("R02_VELOCITY_HIGH", f"{VELOCITY_REVIEW_COUNT}+ transactions on the card within one hour", Severity.SOFT, _velocity_review),
-    Rule("R03_CARD_TESTING", f"{CARD_TESTING_SMALL_COUNT}+ tiny online charges within one hour (card testing)", Severity.HARD, _card_testing),
+    Rule(
+        "R01_VELOCITY_EXTREME",
+        f"{VELOCITY_DECLINE_COUNT}+ transactions on the card within one hour",
+        Severity.HARD,
+        _velocity_decline,
+    ),
+    Rule(
+        "R02_VELOCITY_HIGH",
+        f"{VELOCITY_REVIEW_COUNT}+ transactions on the card within one hour",
+        Severity.SOFT,
+        _velocity_review,
+    ),
+    Rule(
+        "R03_CARD_TESTING",
+        f"{CARD_TESTING_SMALL_COUNT}+ tiny online charges within one hour (card testing)",
+        Severity.HARD,
+        _card_testing,
+    ),
     Rule("R04_IMPOSSIBLE_TRAVEL", "implied travel speed beyond any aircraft", Severity.HARD, _travel_decline),
     Rule("R05_FAST_TRAVEL", "implied travel speed above airliner speed", Severity.SOFT, _travel_review),
-    Rule("R06_AMOUNT_SPIKE", f"amount at least {AMOUNT_SPIKE_RATIO:g}x the card's average", Severity.SOFT, _amount_spike),
+    Rule(
+        "R06_AMOUNT_SPIKE", f"amount at least {AMOUNT_SPIKE_RATIO:g}x the card's average", Severity.SOFT, _amount_spike
+    ),
     Rule("R07_NIGHT_FOREIGN_HIGH", "high-value foreign charge at night", Severity.SOFT, _night_foreign),
 )
 

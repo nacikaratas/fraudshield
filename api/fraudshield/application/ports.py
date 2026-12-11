@@ -78,6 +78,6 @@ class DecisionRepository(Protocol):
 
 
 class CaseSummarizer(Protocol):
-    source: str
-
-    def summarize(self, case: CaseView) -> str: ...
+    def summarize(self, case: CaseView) -> tuple[str, str]:
+        """Return (text, source) where source says who wrote it: "template" or "llm"."""
+        ...

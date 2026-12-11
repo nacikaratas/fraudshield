@@ -31,7 +31,10 @@ def run(out_dir: Path, *, seed: int = 7, cards: int = 3000, days: int = 30) -> d
     probe = lgbm.LightGBMModel(booster, lgbm.version_of(booster), Thresholds(0.5, 0.9))
     val_scores = probe.score_matrix(val.x)
     thresholds = pick_thresholds(
-        val_scores.tolist(), [int(v) for v in val.y], decline_precision=DECLINE_PRECISION_TARGET, review_budget=REVIEW_BUDGET
+        val_scores.tolist(),
+        [int(v) for v in val.y],
+        decline_precision=DECLINE_PRECISION_TARGET,
+        review_budget=REVIEW_BUDGET,
     )
     model = lgbm.LightGBMModel(booster, probe.version, thresholds)
     test_scores = model.score_matrix(test.x)
@@ -46,7 +49,11 @@ def run(out_dir: Path, *, seed: int = 7, cards: int = 3000, days: int = 30) -> d
             "cards": cards,
             "days": days,
             "rows": {"train": len(train.y), "validation": len(val.y), "test": len(test.y)},
-            "fraud_rate": {"train": float(train.y.mean()), "validation": float(val.y.mean()), "test": float(test.y.mean())},
+            "fraud_rate": {
+                "train": float(train.y.mean()),
+                "validation": float(val.y.mean()),
+                "test": float(test.y.mean()),
+            },
             "split": "chronological 60/20/20 (no shuffling: the model never sees the future)",
         },
         "features": list(FEATURE_NAMES),
@@ -73,15 +80,23 @@ def run(out_dir: Path, *, seed: int = 7, cards: int = 3000, days: int = 30) -> d
         ],
     }
     lgbm.save(model, card, out_dir)
-    return {**card, "version": model.version, "thresholds": {"review": thresholds.review, "decline": thresholds.decline}}
+    return {
+        **card,
+        "version": model.version,
+        "thresholds": {"review": thresholds.review, "decline": thresholds.decline},
+    }
 
 
 def main(argv: list[str]) -> int:
     out = Path(argv[0]) if argv else Path("models")
     card = run(out)
     hybrid = card["test_metrics"]["policies"]["hybrid"]
-    print(f"model {card['version']}  ROC-AUC {card['test_metrics']['roc_auc']:.4f}  PR-AUC {card['test_metrics']['pr_auc']:.4f}")
-    print(f"hybrid: recall(flagged) {hybrid['recall_flagged']:.3f}  precision(declined) {hybrid['precision_declined']:.3f}  review rate {hybrid['review_rate']:.4f}")
+    print(
+        f"model {card['version']}  ROC-AUC {card['test_metrics']['roc_auc']:.4f}  PR-AUC {card['test_metrics']['pr_auc']:.4f}"
+    )
+    print(
+        f"hybrid: recall(flagged) {hybrid['recall_flagged']:.3f}  precision(declined) {hybrid['precision_declined']:.3f}  review rate {hybrid['review_rate']:.4f}"
+    )
     print(f"thresholds: review {card['thresholds']['review']:.4f}  decline {card['thresholds']['decline']:.4f}")
     return 0
 

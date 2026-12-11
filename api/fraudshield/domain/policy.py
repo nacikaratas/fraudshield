@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from fraudshield.domain.rules import RuleHit, Severity
 from fraudshield.domain.transaction import Decision
 
-
 MIN_POSITIVES_FOR_THRESHOLD = 3  # do not trust a precision measured on one or two frauds
 
 
@@ -41,7 +40,9 @@ def decide(score: float, hits: list[RuleHit], thresholds: Thresholds) -> Outcome
     return Outcome(Decision.APPROVE, ())
 
 
-def pick_thresholds(scores: list[float], labels: list[int], *, decline_precision: float, review_budget: float) -> Thresholds:
+def pick_thresholds(
+    scores: list[float], labels: list[int], *, decline_precision: float, review_budget: float
+) -> Thresholds:
     """Derive thresholds from validation data instead of guessing.
 
     * decline = the lowest score whose cumulative precision ("of everything scored at least this high, how much is
